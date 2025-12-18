@@ -1,0 +1,153 @@
+/* Reset default margin/padding */
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  font-family: sans-serif;
+  color: #eee;
+}
+
+/* Wrapper for the entire application */
+#app {
+  display: flex;
+  height: 100vh;
+  width: 100%;
+  background-color: #000;
+  position: relative;
+}
+
+/* Left column where the deck and control buttons reside */
+#deck-area {
+  width: 200px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 30px;
+  z-index: 2;
+}
+
+/* Representation of the deck. The back of the top card is shown */
+#deck {
+  /* Make the starting deck even larger for a bolder presence */
+  width: 140px;
+  /* Match the aspect ratio of the tarot images (roughly 1.75 height/width) */
+  height: 245px;
+  /* Use the provided card back image for the top of the deck */
+  background-image: url('cards/back.png');
+  background-size: cover;
+  background-position: center;
+  border-radius: 8px;
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.65);
+  cursor: pointer;
+  user-select: none;
+}
+
+/* Shuffle / Cut / Restart button */
+#action-button {
+  margin-top: 12px;
+  padding: 8px 20px;
+  background: rgba(60, 60, 60, 0.8);
+  color: #fff;
+  border: none;
+  border-radius: 3px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.3s;
+  user-select: none;
+  min-width: 120px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+#action-button:hover {
+  background: rgba(100, 100, 100, 0.8);
+}
+
+/* Main play area where cards can be placed */
+#table-area {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Spotlight effect on the table. A radial gradient creates a focused glow in the middle */
+#table-area::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+  /* Enhance the spotlight effect: brighter center fading into darker edges
+     with a slightly larger radius for more ambiance */
+  background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.25) 0%, rgba(0, 0, 0, 0.95) 80%);
+  z-index: 0;
+}
+
+/* Card styling. Each card placed on the table inherits this base style */
+.card {
+  position: absolute;
+  /* Make played cards match the larger deck size */
+  width: 140px;
+  /* Match the aspect ratio of the tarot images */
+  height: 245px;
+  background-size: cover;
+  background-position: center;
+  border-radius: 8px;
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.65);
+  cursor: pointer;
+  user-select: none;
+  transform-origin: center center;
+  z-index: 2;
+}
+
+/* When a card is reversed (upside down) */
+.reversed {
+  transform: rotate(180deg);
+}
+
+/* Fog overlay using multiple gradients to create a subtle mist effect */
+#fog {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+  background-image: radial-gradient(circle at 25% 20%, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0) 80%),
+                    radial-gradient(circle at 75% 80%, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0) 70%),
+                    linear-gradient(90deg, rgba(255, 255, 255, 0.02) 0%, rgba(255, 255, 255, 0.05) 50%, rgba(255, 255, 255, 0.02) 100%);
+  /* Increase opacity and blur further for an even moodier, mysterious atmosphere */
+  opacity: 0.5;
+  z-index: 1;
+  filter: blur(3px);
+}
+
+/* Shuffle animation: the deck jitters around to indicate randomisation */
+@keyframes shuffleAnim {
+  0%   { transform: translate(0, 0) rotate(0deg); }
+  20%  { transform: translate(-8px, -10px) rotate(-3deg); }
+  40%  { transform: translate(10px, 8px) rotate(4deg); }
+  60%  { transform: translate(-6px, 10px) rotate(-2deg); }
+  80%  { transform: translate(8px, -7px) rotate(3deg); }
+  100% { transform: translate(0, 0) rotate(0deg); }
+}
+
+.shuffling {
+  animation: shuffleAnim 0.8s ease-in-out;
+}
+
+/* Cut animation: the deck lifts and drops to simulate cutting */
+@keyframes cutAnim {
+  0%   { transform: translateY(0); }
+  50%  { transform: translateY(-20px); }
+  100% { transform: translateY(0); }
+}
+
+.cutting {
+  animation: cutAnim 0.6s ease-in-out;
+}
