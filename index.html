@@ -13,11 +13,31 @@
     <div id="deck-area">
       <div id="deck" class="card-back"></div>
       <button id="action-button">Shuffle</button>
+      <!-- Buttons for predefined readings; hidden until the deck is cut -->
+      <div id="reading-buttons" style="display:none; flex-direction: column; align-items: center; margin-top: 12px;">
+        <button id="manual-button">Manual Reading</button>
+        <button id="three-card-button">Three Card Spread</button>
+        <button id="five-card-button">Five Card Spread</button>
+        <button id="celtic-cross-button">Celtic Cross</button>
+      </div>
+      <!-- Button shown after a spread is selected for learning more about the reading -->
+      <button id="learn-button" style="display:none;">Learn more about this spread</button>
     </div>
     <!-- Play area where cards can be placed -->
     <div id="table-area">
       <!-- Fog overlay for added mood -->
       <div id="fog"></div>
+    </div>
+
+    <!-- Modal overlay for displaying information about spreads (e.g., Celtic Cross) -->
+    <div id="info-modal" style="display:none;">
+      <div id="info-modal-content">
+        <button id="modal-close-button">×</button>
+        <!-- Image illustrating the Celtic Cross spread -->
+        <img id="modal-image" src="" alt="Spread Information" />
+        <!-- Optional description below the image -->
+        <div id="modal-text"></div>
+      </div>
     </div>
   </div>
   <script src="script.js"></script>

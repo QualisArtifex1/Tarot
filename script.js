@@ -89,11 +89,30 @@
   const actionBtn = document.getElementById('action-button');
   const tableArea = document.getElementById('table-area');
 
+  // Reading mode flag to prevent manual draws during automated spreads
+  let readingInProgress = false;
+
+  // Reading buttons
+  const readingButtons = document.getElementById('reading-buttons');
+  const learnBtn = document.getElementById('learn-button');
+  const manualBtn = document.getElementById('manual-button');
+  const threeBtn = document.getElementById('three-card-button');
+  const fiveBtn = document.getElementById('five-card-button');
+  const celticBtn = document.getElementById('celtic-cross-button');
+
+  // Modal elements for displaying information about spreads
+  const infoModal = document.getElementById('info-modal');
+  const infoModalContent = document.getElementById('info-modal-content');
+  const modalImage = document.getElementById('modal-image');
+  const modalText = document.getElementById('modal-text');
+  const modalCloseBtn = document.getElementById('modal-close-button');
+
   // Game state
   let deck = [];
   let drawnCards = [];
   let state = 'initial'; // 'initial' | 'shuffled' | 'cut'
   let highestZ = 10; // Used to ensure dragged cards appear above others
+  let currentSpread = null; // Tracks which spread is active for Learn More button
 
   /**
    * Initialize or reset the game to its starting state.
@@ -110,6 +129,19 @@
     // Remove any cards currently on the table
     const existingCards = tableArea.querySelectorAll('.card');
     existingCards.forEach(card => card.remove());
+    // Hide reading buttons and reset reading state
+    if (readingButtons) {
+      readingButtons.style.display = 'none';
+    }
+    if (learnBtn) {
+      learnBtn.style.display = 'none';
+    }
+    // Hide information modal if visible
+    if (infoModal) {
+      infoModal.style.display = 'none';
+    }
+    readingInProgress = false;
+    currentSpread = null;
   }
 
   /**
@@ -148,8 +180,9 @@
   /**
    * Draw a card from the top of the deck and render it on the table at the deck's position.
    */
-  function drawCard() {
-    if (state !== 'cut' || deck.length === 0) {
+  function drawCard(override = false) {
+    // Prevent manual draws during automated readings unless override is true
+    if (!override && (state !== 'cut' || deck.length === 0 || readingInProgress)) {
       return;
     }
     const card = deck.pop();
@@ -182,6 +215,195 @@
     // Register for drag events
     makeDraggable(cardEl);
     drawnCards.push(card);
+  }
+
+  /**
+   * Show reading selection buttons after the deck has been cut.
+   */
+  function showReadingButtons() {
+    if (readingButtons) {
+      readingButtons.style.display = 'flex';
+    }
+  }
+
+  /**
+   * Perform a three-card spread. Draws three cards sequentially and positions them
+   * in a horizontal line representing past, present, and future.
+   */
+  function performThreeCardSpread() {
+    if (state !== 'cut') return;
+    readingInProgress = true;
+    // Compute positions based on table size and card size
+    const tableRect = tableArea.getBoundingClientRect();
+    const cardW = deckEl.offsetWidth;
+    const cardH = deckEl.offsetHeight;
+    const gap = 20;
+    const totalWidth = cardW * 3 + gap * 2;
+    const startX = (tableRect.width - totalWidth) / 2;
+    const y = (tableRect.height - cardH) / 2;
+    const positions = [
+      { x: startX, y: y },
+      { x: startX + cardW + gap, y: y },
+      { x: startX + 2 * (cardW + gap), y: y }
+    ];
+    let idx = 0;
+    function drawNext() {
+      if (idx >= positions.length) {
+        readingInProgress = false;
+        return;
+      }
+      drawCard(true);
+      // get last appended card element
+      const cardsOnTable = tableArea.querySelectorAll('.card');
+      const cardEl = cardsOnTable[cardsOnTable.length - 1];
+      const pos = positions[idx];
+      // Add smooth animation for spread placement
+      cardEl.style.transition = 'left 0.7s ease, top 0.7s ease';
+      cardEl.style.left = `${pos.x}px`;
+      cardEl.style.top = `${pos.y}px`;
+      idx++;
+      setTimeout(drawNext, 800);
+    }
+    drawNext();
+  }
+
+  /**
+   * Perform a five-card spread. Draws five cards and places them in a cross-like pattern.
+   */
+  function performFiveCardSpread() {
+    if (state !== 'cut') return;
+    readingInProgress = true;
+    const tableRect = tableArea.getBoundingClientRect();
+    const cardW = deckEl.offsetWidth;
+    const cardH = deckEl.offsetHeight;
+    // Dynamically scale offsets to ensure the spread fits within the table dimensions.
+    // Horizontal spacing: half of the remaining width after accounting for card width on both ends.
+    // Determine horizontal spacing. Ensure the cross fits within the table area by
+    // limiting the offset to half of the remaining width after the central card.
+    const maxOffsetX = (tableRect.width - cardW) / 2;
+    const offsetX = Math.min(cardW * 1.1, maxOffsetX);
+    // Vertical spacing: ensure the spread fits vertically by using the smaller
+    // of the default offset (80% of the card height) or half of the free height.
+    const maxOffsetY = (tableRect.height - cardH) / 2;
+    const offsetY = Math.min(cardH * 0.8, maxOffsetY);
+    const centerX = tableRect.width / 2;
+    const centerY = tableRect.height / 2;
+    const positions = [
+      // Top
+      { x: centerX - cardW / 2, y: centerY - offsetY - cardH / 2 },
+      // Right
+      { x: centerX + offsetX - cardW / 2, y: centerY - cardH / 2 },
+      // Bottom
+      { x: centerX - cardW / 2, y: centerY + offsetY - cardH / 2 },
+      // Left
+      { x: centerX - offsetX - cardW / 2, y: centerY - cardH / 2 },
+      // Center
+      { x: centerX - cardW / 2, y: centerY - cardH / 2 }
+    ];
+    let idx = 0;
+    function drawNext() {
+      if (idx >= positions.length) {
+        readingInProgress = false;
+        return;
+      }
+      drawCard(true);
+      const cardsOnTable = tableArea.querySelectorAll('.card');
+      const cardEl = cardsOnTable[cardsOnTable.length - 1];
+      const pos = positions[idx];
+      // Animate movement to its position
+      cardEl.style.transition = 'left 0.7s ease, top 0.7s ease';
+      cardEl.style.left = `${pos.x}px`;
+      cardEl.style.top = `${pos.y}px`;
+      idx++;
+      setTimeout(drawNext, 800);
+    }
+    drawNext();
+  }
+
+  /**
+   * Perform the classic Celtic Cross spread with ten cards placed in a cross and staff pattern.
+   */
+  function performCelticCrossSpread() {
+    if (state !== 'cut') return;
+    readingInProgress = true;
+    const tableRect = tableArea.getBoundingClientRect();
+    const cardW = deckEl.offsetWidth;
+    const cardH = deckEl.offsetHeight;
+    // Determine horizontal spacing: leave room for the staff (one card width plus a 20px gap) and two cross offsets.
+    const maxCrossOffsetX = (tableRect.width - (2 * cardW) - cardW - 20) / 2;
+    // Default horizontal spacing between the center and left/right cross cards
+    const defaultOffsetX = cardW * 1.1;
+    const offsetX = Math.min(defaultOffsetX, maxCrossOffsetX);
+    // Compute vertical offsets and staff spacing in proportion to card height
+    const defaultCrossOffsetY = cardH * 0.8;
+    const defaultStaffSpacing = cardH + 20;
+    const staffCount = 4;
+    // Total available height in the table for our spread
+    const marginY = 20;
+    const availableHeight = tableRect.height - 2 * marginY;
+    // Determine a scale factor to ensure both cross and staff fit into the available height
+    const crossLimit = defaultCrossOffsetY > 0 ? ((availableHeight - cardH) / (2 * defaultCrossOffsetY)) : 1;
+    const staffLimit = defaultStaffSpacing > 0 ? ((availableHeight - cardH) / ((staffCount - 1) * defaultStaffSpacing)) : 1;
+    const scaleY = Math.min(1, crossLimit, staffLimit);
+    const offsetY = defaultCrossOffsetY * scaleY;
+    const staffSpacing = defaultStaffSpacing * scaleY;
+    // Center of the table
+    const centerX = tableRect.width / 2;
+    const centerY = tableRect.height / 2;
+    // Predefine positions for the 10 cards in the Celtic Cross spread following the traditional order
+    const positions = [];
+    // Cross positions
+    // 1. Situation (center)
+    positions.push({ x: centerX - cardW / 2, y: centerY - cardH / 2 });
+    // 2. Challenge (crossing) – overlaps the center card and will be rotated
+    positions.push({ x: centerX - cardW / 2, y: centerY - cardH / 2 });
+    // 3. Focus (above)
+    positions.push({ x: centerX - cardW / 2, y: centerY - offsetY - cardH / 2 });
+    // 4. Recent Past (below)
+    positions.push({ x: centerX - cardW / 2, y: centerY + offsetY - cardH / 2 });
+    // 5. Possibilities (left)
+    positions.push({ x: centerX - offsetX - cardW / 2, y: centerY - cardH / 2 });
+    // 6. Near Future (right)
+    positions.push({ x: centerX + offsetX - cardW / 2, y: centerY - cardH / 2 });
+    // Staff positions – place cards from bottom (7) to top (10)
+    // Compute the top of the bottom-most card of the cross (Recent Past) for reference
+    const crossBottomTopY = centerY + offsetY - cardH / 2;
+    // Horizontal position of the staff (just to the right of the rightmost cross card with a gap)
+    const staffX = centerX + offsetX + cardW + 20;
+    // Card 7: Power – positioned below the cross
+    positions.push({ x: staffX - cardW / 2, y: crossBottomTopY + staffSpacing });
+    // Card 8: Environment – aligned with the bottom of the cross
+    positions.push({ x: staffX - cardW / 2, y: crossBottomTopY });
+    // Card 9: Hopes – above Environment by one spacing
+    positions.push({ x: staffX - cardW / 2, y: crossBottomTopY - staffSpacing });
+    // Card 10: Outcome – at the top of the staff
+    positions.push({ x: staffX - cardW / 2, y: crossBottomTopY - 2 * staffSpacing });
+    let idx = 0;
+    function drawNext() {
+      if (idx >= positions.length) {
+        readingInProgress = false;
+        return;
+      }
+      drawCard(true);
+      const cardsOnTable = tableArea.querySelectorAll('.card');
+      const cardEl = cardsOnTable[cardsOnTable.length - 1];
+      const pos = positions[idx];
+      // Animate the card into its position
+      cardEl.style.transition = 'left 0.7s ease, top 0.7s ease';
+      cardEl.style.left = `${pos.x}px`;
+      cardEl.style.top = `${pos.y}px`;
+      // Rotate the second card (the crossing card) by 90 degrees for horizontal placement
+      if (idx === 1) {
+        const currentTransform = cardEl.style.transform || '';
+        cardEl.style.transform = `${currentTransform} rotate(90deg)`;
+        // Ensure the crossing card appears above the situation card but below later cards
+        // by assigning it a high z-index. This prevents other cards in the spread from obscuring it.
+        cardEl.style.zIndex = 1000;
+      }
+      idx++;
+      setTimeout(drawNext, 800);
+    }
+    drawNext();
   }
 
   /**
@@ -245,6 +467,8 @@
       cutDeck();
       state = 'cut';
       actionBtn.textContent = 'Restart';
+      // Reveal reading options after the deck is cut
+      showReadingButtons();
     } else if (state === 'cut') {
       // Restart the game
       initGame();
@@ -254,6 +478,105 @@
   // Set up event listeners
   actionBtn.addEventListener('click', handleAction);
   deckEl.addEventListener('click', drawCard);
+
+  // Reading button event handlers
+  if (manualBtn) {
+    manualBtn.addEventListener('click', () => {
+      // Hide buttons and allow manual drawing
+      if (readingButtons) {
+        readingButtons.style.display = 'none';
+      }
+      readingInProgress = false;
+      // Hide learn more button and reset current spread
+      if (learnBtn) {
+        learnBtn.style.display = 'none';
+      }
+      currentSpread = null;
+    });
+  }
+  if (threeBtn) {
+    threeBtn.addEventListener('click', () => {
+      if (readingButtons) readingButtons.style.display = 'none';
+      currentSpread = 'three';
+      // Show the learn more button for this spread
+      if (learnBtn) {
+        learnBtn.style.display = 'block';
+      }
+      performThreeCardSpread();
+    });
+  }
+  if (fiveBtn) {
+    fiveBtn.addEventListener('click', () => {
+      if (readingButtons) readingButtons.style.display = 'none';
+      currentSpread = 'five';
+      if (learnBtn) {
+        learnBtn.style.display = 'block';
+      }
+      performFiveCardSpread();
+    });
+  }
+  if (celticBtn) {
+    celticBtn.addEventListener('click', () => {
+      if (readingButtons) readingButtons.style.display = 'none';
+      currentSpread = 'celtic';
+      if (learnBtn) {
+        learnBtn.style.display = 'block';
+      }
+      performCelticCrossSpread();
+    });
+  }
+
+  // Learn button event handler
+  if (learnBtn) {
+    learnBtn.addEventListener('click', () => {
+      if (!currentSpread) return;
+      let message = '';
+      if (currentSpread === 'three') {
+        message = 'Three Card Spread:\n\n' +
+          'Card 1 (Past): Reflects influences from your past that shape the situation.\n' +
+          'Card 2 (Present): Represents the current state or your immediate influences.\n' +
+          'Card 3 (Future): Suggests the direction events may take or possible outcomes.';
+      } else if (currentSpread === 'five') {
+        message = 'Five Card Spread:\n\n' +
+          'Card 1: The current situation – the core of your question.\n' +
+          'Card 2: The response – how you are reacting or what response is needed.\n' +
+          'Card 3: What is holding you back – obstacles or hidden influences.\n' +
+          'Card 4: What you can do – guidance on actions to take.\n' +
+          'Card 5: The outcome if you make that change – the potential result of following the guidance.';
+      } else if (currentSpread === 'celtic') {
+        // For Celtic Cross, show a modal with an image and descriptive text
+        if (infoModal && modalImage && modalText) {
+          modalImage.src = 'celtic_cross_info.png';
+          modalText.innerText =
+            'Celtic Cross Spread:\n\n' +
+            '1. Situation: The heart of your question or current state.\n' +
+            '2. Challenge: Obstacles or influences crossing your path.\n' +
+            '3. Focus: Your conscious thoughts, goals or focus.\n' +
+            '4. Recent Past: What has recently influenced the situation.\n' +
+            '5. Possibilities: The best that can be achieved or alternate possibilities.\n' +
+            '6. Near Future: What is coming into play next.\n' +
+            '7. Power: Your personal power or internal resources.\n' +
+            '8. Environment: External influences or the environment around you.\n' +
+            '9. Hopes: Your hopes and fears surrounding the matter.\n' +
+            '10. Outcome: The likely result based on current paths.';
+          infoModal.style.display = 'flex';
+          return;
+        }
+      }
+      if (message) {
+        alert(message);
+      }
+    });
+  }
+
+  // Add click handler to close the modal when the close button is clicked
+  if (modalCloseBtn) {
+    modalCloseBtn.addEventListener('click', () => {
+      if (infoModal) {
+        infoModal.style.display = 'none';
+      }
+    });
+  }
 
   // Initialize on load
   initGame();
